@@ -4,58 +4,435 @@ import io
 import time
 import re
 import warnings
-import win32com.client
-import pythoncom
+import msoffcrypto
 import os
+from datetime import datetime
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Inches, Pt
+from PIL import Image
 
 # --- 1. MENGABAIKAN WARNING EXCEL & DEPRECATION ---
-# Mengabaikan pesan error cell tanggal yang tidak valid di openpyxl
 warnings.filterwarnings('ignore', category=UserWarning, module='openpyxl')
 
-# --- FUNGSI BARU: GABUNG 4 SHEET JADI 1 FILE TERPROTEKSI ---
+# --- KAMUS JUDUL RESMI & KOLOM PER JENIS SPM ---
+DAFTAR_JUDUL_SPM = {
+    "PILIH JUDUL SPM": {
+        "judul": "Pilih Judul SPM",
+        "kolom_capaian": "Belum Pilih Judul SPM",
+        "kolom_sasaran": "Belum Pilih Judul SPM",
+    },
+    "Lansia (Usia 60 Tahun ke Atas)": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA WARGA NEGARA USIA 60 TAHUN KE ATAS",
+        "kolom_capaian": "Jumlah Warga Negara Usia 60 Tahun Atau Lebih Yang Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Warga Negara Usia 60 Tahun Atau Lebih",
+    },
+    "Ibu Hamil (K4/K6)": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA IBU HAMIL",
+        "kolom_capaian": "Jumlah Ibu Hamil Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Ibu Hamil",
+    },
+    "Ibu Bersalin": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA IBU BERSALIN",
+        "kolom_capaian": "Jumlah Ibu Bersalin Mendapatkan Pelayanan Persalinan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Ibu Bersalin",
+    },
+    "Bayi Baru Lahir": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA BAYI BARU LAHIR",
+        "kolom_capaian": "Jumlah Bayi Baru Lahir Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Bayi Baru Lahir",
+    },
+    "Balita": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA BALITA",
+        "kolom_capaian": "Jumlah Balita Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Balita",
+    },
+    "Usia Pendidikan Dasar": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA ANAK PADA USIA PENDIDIKAN DASAR",
+        "kolom_capaian": "Jumlah Anak Usia Pendidikan Dasar Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Anak Usia Pendidikan Dasar",
+    },
+    "Usia Produktif (15-59 Tahun)": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA WARGA NEGARA USIA 15–59 TAHUN",
+        "kolom_capaian": "Jumlah Warga Negara Usia 15–59 Tahun Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Warga Negara Usia 15–59 Tahun",
+    },
+    "Hipertensi": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA PENDERITA HIPERTENSI",
+        "kolom_capaian": "Jumlah Penderita Hipertensi Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Estimasi Penderita Hipertensi",
+    },
+    "Diabetes Melitus (DM)": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA PENDERITA DIABETES MELITUS",
+        "kolom_capaian": "Jumlah Penderita Diabetes Melitus Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Estimasi Penderita Diabetes Melitus",
+    },
+    "ODGJ Berat": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA ORANG DENGAN GANGGUAN JIWA (ODGJ) BERAT",
+        "kolom_capaian": "Jumlah ODGJ Berat Mendapatkan Pelayanan Kesehatan Jiwa Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran ODGJ Berat",
+    },
+    "Terduga Tuberkulosis (TBC)": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA ORANG TERDUGA TUBERKULOSIS",
+        "kolom_capaian": "Jumlah Orang Terduga TBC Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Orang Terduga TBC",
+    },
+    "Risiko Terinfeksi HIV": {
+        "judul": "LEMBAR VERIFIKASI DATA LAYANAN PADA ORANG DENGAN RISIKO TERINFEKSI HIV",
+        "kolom_capaian": "Jumlah Orang Berisiko Terinfeksi HIV Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+        "kolom_sasaran": "Jumlah Sasaran Orang Berisiko Terinfeksi HIV",
+    },
+}
+
+PILIHAN_TRIWULAN_2026 = [
+    "PILIH TRIWULAN",
+    "TRIWULAN I TAHUN 2026 DI KOTA CIMAHI",
+    "TRIWULAN II TAHUN 2026 DI KOTA CIMAHI",
+    "TRIWULAN III TAHUN 2026 DI KOTA CIMAHI",
+    "TRIWULAN IV TAHUN 2026 DI KOTA CIMAHI",
+]
+
+
+def _resolve_asset_path(file_path: str | None, keyword_fallback: str | None = None) -> str | None:
+    """Mencari file aset secara aman (path absolut, relatif terhadap file app.py, atau fallback di folder image)."""
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    kandidat = []
+    if file_path:
+        kandidat.append(file_path)
+        if not os.path.isabs(file_path):
+            kandidat.append(os.path.join(base_dir, file_path))
+
+    image_dir = os.path.join(base_dir, "image")
+    if keyword_fallback and os.path.isdir(image_dir):
+        for fname in sorted(os.listdir(image_dir)):
+            if keyword_fallback.lower() in fname.lower() and fname.lower().endswith((".png", ".jpg", ".jpeg")):
+                kandidat.append(os.path.join(image_dir, fname))
+
+    for p in kandidat:
+        if p and os.path.isfile(p):
+            return os.path.abspath(p)
+    return None
+
+
+def _siapkan_gambar_ttd_stream(uploaded_ttd, ttd_gambar_path: str | None = None) -> io.BytesIO | str | None:
+    """Mengembalikan stream/path gambar TTD dari file yang diunggah atau fallback file lokal."""
+    if uploaded_ttd is not None:
+        raw_bytes = uploaded_ttd.getvalue()
+        if raw_bytes:
+            img_stream = io.BytesIO(raw_bytes)
+            with Image.open(img_stream):
+                pass
+            img_stream.seek(0)
+            return img_stream
+    if ttd_gambar_path:
+        return _resolve_asset_path(ttd_gambar_path, keyword_fallback="ttd")
+    return None
+
+
+def _normalisasi_label_wilayah(val: str) -> str:
+    """Merapikan spasi dan menyamakan kapitalisasi agar 'karang mekar' == 'Karang Mekar'."""
+    teks = re.sub(r"\s+", " ", str(val or "").strip())
+    if not teks:
+        return "-"
+    return teks.title()
+
+
+# --- FUNGSI EXPORT WORD A4 (TERVALIDASI [LOLOS + LUAR WILAYAH] + KOP + TTD PJ & KABID) ---
+def buat_dokumen_spm_a4(
+    df_lolos,
+    jenis_spm: str,
+    periode_teks: str,
+    target_sasaran: int,
+    df_luar_wilayah=None,
+    tempat_tanggal_ttd: str = "Kota Cimahi, 27 November 2026",
+    jabatan_pj: str = "PENANGGUNG JAWAB PROGRAM\nDINAS KESEHATAN KOTA CIMAHI",
+    nama_pj: str = "",
+    pangkat_pj: str = "",
+    nip_pj: str = "",
+    uploaded_ttd_pj=None,
+    pakai_gambar_ttd_pj: bool = False,
+    jabatan_kabid: str = "KEPALA BIDANG (ISI)\nDINAS KESEHATAN KOTA CIMAHI",
+    nama_kabid: str = "",
+    pangkat_kabid: str = "",
+    nip_kabid: str = "",
+    uploaded_ttd_kabid=None,
+    pakai_gambar_ttd_kabid: bool = False,
+    kop_surat_path: str = "image/kop_surat_dinkes.png",
+    ttd_gambar_path: str = "image/ttd_kabid.png",
+    kolom_wilayah: str | None = None,
+) -> bytes:
+    """
+    Menghasilkan file Word (.docx) ukuran A4 Portrait dari data tervalidasi
+    (gabungan df_lolos + df_luar_wilayah), dengan blok tanda tangan PJ di kiri & Kabid di kanan.
+    """
+    info_spm = DAFTAR_JUDUL_SPM.get(
+        jenis_spm,
+        {
+            "judul": jenis_spm.upper(),
+            "kolom_capaian": "Jumlah Mendapatkan Pelayanan Kesehatan Sesuai Standar",
+            "kolom_sasaran": "Jumlah Sasaran",
+        },
+    )
+
+    daftar_df = []
+    if df_lolos is not None and not df_lolos.empty:
+        daftar_df.append(df_lolos)
+    if df_luar_wilayah is not None and not df_luar_wilayah.empty:
+        daftar_df.append(df_luar_wilayah)
+    df_tervalidasi = pd.concat(daftar_df, ignore_index=True) if daftar_df else pd.DataFrame()
+
+    doc = Document()
+
+    # 1. Pengaturan Halaman A4 Portrait (210 mm x 297 mm)
+    section = doc.sections[0]
+    section.page_width = Inches(8.27)
+    section.page_height = Inches(11.69)
+    section.top_margin = Inches(0.55)
+    section.bottom_margin = Inches(0.75)
+    section.left_margin = Inches(0.65)
+    section.right_margin = Inches(0.65)
+    section.header_distance = Inches(0.25)
+
+    lebar_konten_in = 8.27 - 0.65 - 0.65
+
+    normal_style = doc.styles["Normal"]
+    normal_style.font.name = "Arial"
+    normal_style.font.size = Pt(9.5)
+
+    # 2. Kop Surat Resmi Berbasis Gambar di Header
+    resolved_kop = _resolve_asset_path(kop_surat_path, keyword_fallback="kop")
+    if resolved_kop:
+        with Image.open(resolved_kop):
+            pass
+        header = section.header
+        header.is_linked_to_previous = False
+        hp = header.paragraphs[0]
+        hp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        hp.paragraph_format.space_before = Pt(0)
+        hp.paragraph_format.space_after = Pt(4)
+        hp.add_run().add_picture(resolved_kop, width=Inches(lebar_konten_in))
+
+    # 3. Judul Dinamis Sesuai Jenis SPM & Periode Triwulan
+    p_judul = doc.add_paragraph()
+    p_judul.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_judul.paragraph_format.space_before = Pt(6)
+    p_judul.paragraph_format.space_after = Pt(8)
+
+    r_judul = p_judul.add_run(f"{info_spm['judul']}\n")
+    r_judul.bold = True
+    r_judul.font.size = Pt(10.5)
+
+    r_periode = p_judul.add_run(periode_teks.strip().upper())
+    r_periode.bold = True
+    r_periode.font.size = Pt(10)
+
+    # 4. Susun Tabel Rekap Data Tervalidasi (Lolos + Luar Wilayah)
+    total_tervalidasi = len(df_tervalidasi)
+    persen_total = round((total_tervalidasi / target_sasaran) * 100, 2) if target_sasaran > 0 else 0.0
+
+    headers = [
+        "No",
+        "Kecamatan / Kelurahan / Puskesmas",
+        info_spm["kolom_capaian"],
+        info_spm["kolom_sasaran"],
+        "Capaian (%)",
+        "Ket",
+    ]
+    table = doc.add_table(rows=1, cols=len(headers))
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.style = "Table Grid"
+
+    for idx, h_text in enumerate(headers):
+        p = table.rows[0].cells[idx].paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(2)
+        p.paragraph_format.space_after = Pt(2)
+        r = p.add_run(h_text)
+        r.bold = True
+        r.font.size = Pt(8.5)
+
+    if kolom_wilayah and kolom_wilayah in df_tervalidasi.columns and not df_tervalidasi.empty:
+        df_wil = df_tervalidasi[[kolom_wilayah]].copy()
+        df_wil["_key_wilayah"] = (
+            df_wil[kolom_wilayah]
+            .astype(str)
+            .apply(lambda s: re.sub(r"\s+", " ", s.strip()).casefold())
+        )
+        df_wil["_label_wilayah"] = (
+            df_wil[kolom_wilayah]
+            .astype(str)
+            .apply(_normalisasi_label_wilayah)
+        )
+        rekap = (
+            df_wil.groupby("_key_wilayah", as_index=False)
+            .agg(
+                label_wilayah=("_label_wilayah", "first"),
+                jumlah_tervalidasi=("_key_wilayah", "count"),
+            )
+        )
+        for idx, row in rekap.iterrows():
+            cells = table.add_row().cells
+            vals = [
+                str(idx + 1),
+                str(row["label_wilayah"]),
+                f"{int(row['jumlah_tervalidasi']):,}".replace(",", "."),
+                "-",
+                "-",
+                "Tervalidasi",
+            ]
+            for c_i, val in enumerate(vals):
+                p = cells[c_i].paragraphs[0]
+                p.alignment = (
+                    WD_ALIGN_PARAGRAPH.CENTER if c_i in (0, 4, 5)
+                    else WD_ALIGN_PARAGRAPH.RIGHT if c_i in (2, 3)
+                    else WD_ALIGN_PARAGRAPH.LEFT
+                )
+                r = p.add_run(val)
+                r.font.size = Pt(8.5)
+
+    s_cells = table.add_row().cells
+    s_vals = [
+        "",
+        "KOTA CIMAHI",
+        f"{total_tervalidasi:,}".replace(",", "."),
+        f"{int(target_sasaran):,}".replace(",", "."),
+        f"{persen_total:.2f}".replace(".", ","),
+        "Tervalidasi",
+    ]
+    for c_i, val in enumerate(s_vals):
+        p = s_cells[c_i].paragraphs[0]
+        p.alignment = (
+            WD_ALIGN_PARAGRAPH.RIGHT if c_i in (2, 3)
+            else WD_ALIGN_PARAGRAPH.CENTER if c_i in (4, 5)
+            else WD_ALIGN_PARAGRAPH.LEFT
+        )
+        r = p.add_run(val)
+        r.bold = True
+        r.font.size = Pt(8.5)
+
+    p_meta = doc.add_paragraph()
+    p_meta.paragraph_format.space_before = Pt(4)
+    p_meta.paragraph_format.space_after = Pt(6)
+    r_meta = p_meta.add_run(
+        f"Sumber: Data BNBA Tervalidasi (Lolos + Luar Wilayah) Sistem KURASI | Dicetak pada: {datetime.now().strftime('%d/%m/%Y %H:%M')} WIB"
+    )
+    r_meta.italic = True
+    r_meta.font.size = Pt(8)
+
+    # 5. Blok Tanda Tangan: Penanggung Jawab Program (Kiri) & Kepala Bidang (Kanan)
+    ttd_table = doc.add_table(rows=1, cols=2)
+    ttd_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    ttd_table.autofit = False
+
+    left_w = Inches(lebar_konten_in * 0.50)
+    right_w = Inches(lebar_konten_in * 0.50)
+    ttd_table.columns[0].width = left_w
+    ttd_table.columns[1].width = right_w
+    ttd_table.rows[0].cells[0].width = left_w
+    ttd_table.rows[0].cells[1].width = right_w
+
+    def _isi_kolom_ttd(cell, baris_pembuka: str, jabatan_teks: str, nama_teks: str, pangkat_teks: str, nip_teks: str, sumber_img):
+        p_top = cell.paragraphs[0]
+        p_top.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p_top.paragraph_format.space_before = Pt(0)
+        p_top.paragraph_format.space_after = Pt(2)
+
+        if baris_pembuka:
+            p_top.add_run(f"{baris_pembuka}\n").font.size = Pt(9.5)
+        else:
+            p_top.add_run("\n").font.size = Pt(9.5)
+
+        for baris_jab in jabatan_teks.splitlines():
+            r_jab = p_top.add_run(f"{baris_jab}\n")
+            r_jab.bold = True
+            r_jab.font.size = Pt(9.5)
+
+        if sumber_img:
+            p_img = cell.add_paragraph()
+            p_img.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            p_img.paragraph_format.space_before = Pt(2)
+            p_img.paragraph_format.space_after = Pt(2)
+            p_img.add_run().add_picture(sumber_img, width=Inches(1.5))
+        else:
+            p_spasi = cell.add_paragraph()
+            p_spasi.paragraph_format.space_before = Pt(22)
+            p_spasi.paragraph_format.space_after = Pt(22)
+
+        p_bawah = cell.add_paragraph()
+        p_bawah.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p_bawah.paragraph_format.space_before = Pt(0)
+        p_bawah.paragraph_format.space_after = Pt(0)
+
+        tampil_nama = nama_teks.strip() if nama_teks and nama_teks.strip() else "__________________________"
+        r_nama = p_bawah.add_run(f"{tampil_nama}\n")
+        r_nama.bold = True
+        r_nama.underline = True
+        r_nama.font.size = Pt(9.5)
+
+        if pangkat_teks and pangkat_teks.strip():
+            p_bawah.add_run(f"{pangkat_teks.strip()}\n").font.size = Pt(9)
+        tampil_nip = nip_teks.strip() if nip_teks and nip_teks.strip() else "__________________________"
+        p_bawah.add_run(f"NIP. {tampil_nip}").font.size = Pt(9)
+
+    sumber_ttd_pj = _siapkan_gambar_ttd_stream(uploaded_ttd_pj, None) if pakai_gambar_ttd_pj else None
+    sumber_ttd_kabid = _siapkan_gambar_ttd_stream(uploaded_ttd_kabid, ttd_gambar_path) if pakai_gambar_ttd_kabid else None
+
+    _isi_kolom_ttd(
+        cell=ttd_table.rows[0].cells[0],
+        baris_pembuka="",
+        jabatan_teks=jabatan_pj,
+        nama_teks=nama_pj,
+        pangkat_teks=pangkat_pj,
+        nip_teks=nip_pj,
+        sumber_img=sumber_ttd_pj,
+    )
+    _isi_kolom_ttd(
+        cell=ttd_table.rows[0].cells[1],
+        baris_pembuka=tempat_tanggal_ttd,
+        jabatan_teks=jabatan_kabid,
+        nama_teks=nama_kabid,
+        pangkat_teks=pangkat_kabid,
+        nip_teks=nip_kabid,
+        sumber_img=sumber_ttd_kabid,
+    )
+
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    return buffer.getvalue()
+
+
+# --- FUNGSI GABUNG 4 SHEET JADI 1 FILE EXCEL TERPROTEKSI ---
 def to_excel_password(df_lolos, df_luar, df_anomali, df_ganda, nama_file_output):
-    pythoncom.CoInitialize()
-    current_dir = os.getcwd()
-    
-    # Nama file sementara
-    temp_polos = os.path.join(current_dir, "temp_gabungan_polos.xlsx")
-    temp_kunci = os.path.join(current_dir, "HASIL_KURASI_TERKUNCI.xlsx")
-    
-    # 1. Simpan semua dataframe ke dalam satu file Excel (Beda Sheet)
-    with pd.ExcelWriter(temp_polos, engine='xlsxwriter') as writer:
+    password_rahasia = "AnaMempesona"
+
+    polos_buffer = io.BytesIO()
+    with pd.ExcelWriter(polos_buffer, engine='xlsxwriter') as writer:
         df_lolos.to_excel(writer, sheet_name='1_LOLOS_CIMAHI', index=False)
         df_luar.to_excel(writer, sheet_name='2_LUAR_WILAYAH', index=False)
         df_anomali.to_excel(writer, sheet_name='3_ANOMALI_REVISI', index=False)
         df_ganda.to_excel(writer, sheet_name='4_GANDA_DUPLIKAT', index=False)
-    
-    # 2. Proses Penguncian dengan Excel Windows
-    excel = win32com.client.Dispatch("Excel.Application")
-    excel.Visible = False
-    excel.DisplayAlerts = False
-    
+    polos_buffer.seek(0)
+
+    terkunci_buffer = io.BytesIO()
     try:
-        wb = excel.Workbooks.Open(temp_polos)
-        password_rahasia = "AnaMempesona" # Sesuai permintaan Anda sebelumnya
-        wb.SaveAs(temp_kunci, 51, password_rahasia)
-        wb.Close()
-        
-        with open(temp_kunci, "rb") as f:
-            data_binari = f.read()
-        return data_binari
+        office_file = msoffcrypto.OfficeFile(polos_buffer)
+        office_file.encrypt(password_rahasia, terkunci_buffer)
+        terkunci_buffer.seek(0)
+        return terkunci_buffer.getvalue()
     except Exception as e:
         st.error(f"Gagal mengunci file: {e}")
         return None
-    finally:
-        excel.Quit()
-        if os.path.exists(temp_polos): os.remove(temp_polos)
-        if os.path.exists(temp_kunci): os.remove(temp_kunci)
+
 
 # 2. KONFIGURASI HALAMAN
 st.set_page_config(
-    page_title="KURASI", 
-    page_icon="image/kurasi-icon.png",  # Menggunakan file logo sebagai favicon browser
+    page_title="KURASI",
+    page_icon="image/kurasi-icon.png",
     layout="wide"
 )
+
 
 # --- FUNGSI LOGIN ---
 def login():
@@ -82,25 +459,17 @@ def login():
     """, unsafe_allow_html=True)
 
     col_left, col_spacer, col_right = st.columns([1.5, 0.2, 1.5])
-    
+
     with col_left:
         try:
-            # Gunakan width='stretch' untuk menggantikan use_container_width di 2026
             st.image("image/data.png", width='stretch')
         except:
             st.markdown("<h1 style='color: #2e7d32;'>🛡️ KURASI</h1>", unsafe_allow_html=True)
 
     with col_right:
-        # try:
-        #     # Gunakan width='stretch' untuk menggantikan use_container_width di 2026
-        #     st.image("image/kurasi.png", width='stretch')
-        # except:
-        #     st.markdown("<h1 style='color: #2e7d32;'>🛡️ KURASI</h1>", unsafe_allow_html=True)
-        # st.markdown('<div class="login-box">', unsafe_allow_html=True)
         st.markdown("""
             <style>
             .desc-container {
-                /* Garis samping tipis sebagai pemanis */
                 border-left: 3px solid #2e7d32;
                 padding-left: 10px;
                 margin-top: -100px;
@@ -132,27 +501,24 @@ def login():
             st.error("Konfigurasi Rahasia tidak ditemukan.")
             return
 
-        # SOLUSI: Menambahkan 'key' unik agar tidak error
         username = st.text_input("Username", key="login_user")
         password = st.text_input("Password", type="password", key="login_pass")
-        
-        # SOLUSI: Menggunakan width='stretch' sesuai peringatan sistem 2026
         btn_login = st.button("Masuk", width='stretch', key="login_btn")
-        
+
         if btn_login:
             if username in users:
                 if users[username] == password:
                     st.session_state["logged_in"] = True
                     st.session_state["user_role"] = username.upper()
-                    st.success(f"Login Berhasil!")
+                    st.success("Login Berhasil!")
                     st.rerun()
                 else:
                     st.error("❌ Kata Sandi Salah.")
             else:
                 st.error(f"⚠️ '{username}' tidak terdaftar.")
-        # st.markdown('</div>', unsafe_allow_html=True)
 
-# Inisialisasi Session State (Tetap sama)
+
+# Inisialisasi Session State
 if "logged_in" not in st.session_state:
     st.session_state["logged_in"] = False
 if "user_role" not in st.session_state:
@@ -171,7 +537,7 @@ else:
         st.title("👤 Profil Pengguna")
         st.info(f"**{st.session_state['user_role']}**")
         st.write("---")
-        
+
         if st.button("🚪 Keluar"):
             for key in list(st.session_state.keys()):
                 del st.session_state[key]
@@ -181,23 +547,21 @@ else:
     col_logo, col_text = st.columns([1, 8])
     with col_logo:
         try:
-            st.image("image/kurasi.png", width=300) 
+            st.image("image/kurasi.png", width=300)
         except:
             st.error("File logo tidak ditemukan")
 
     with st.expander("📢 BACA PANDUAN FORMAT EXCEL (PENTING)"):
         st.write("""
-        1. **Struktur Header**: Judul kolom (NIK, Nama, dll) wajib berada di **Baris Pertama**.
-        2. **Kolom Identitas**: Wajib memiliki satu kolom dengan nama **'NIK'**.
-        3. **Scrubbing NIK**: Sistem hanya membersihkan kolom NIK.
-        4. **Kriteria Lolos**: NIK berjumlah **16 digit** angka, diawali **3277**, dan **tidak ganda**.
+1. **Struktur Header**: Judul kolom (NIK, Nama, dll) wajib berada di **Baris Pertama**.
+2. **Kolom Identitas**: Wajib memiliki satu kolom dengan nama **'NIK'**.
+3. **Scrubbing NIK**: Sistem hanya membersihkan kolom NIK.
+4. **Kriteria Lolos**: NIK berjumlah **16 digit** angka, diawali **3277**, dan **tidak ganda**.
         """)
-        
-        # --- FITUR TAMBAHAN: DOWNLOAD TEMPLATE ---
+
         st.markdown("---")
         st.write("💡 **Belum punya formatnya?** Unduh template di bawah ini sebagai acuan:")
-        
-        # Membuat Dataframe Contoh
+
         df_template = pd.DataFrame({
             'No': [1, 2],
             'NIK': ["3277010101010001", "3277010101010002"],
@@ -206,113 +570,86 @@ else:
             'Alamat': ["Jl. Contoh No. 123", "Jl. Sampel No. 456"]
         })
 
-        # Konversi ke Excel Binary
         output_template = io.BytesIO()
         with pd.ExcelWriter(output_template, engine='openpyxl') as writer:
             df_template.to_excel(writer, index=False, sheet_name='Template_KURASI')
-        
+
         processed_data = output_template.getvalue()
 
-        # Tombol Download Template
         st.download_button(
             label="📥 Unduh Template Contoh Excel",
             data=processed_data,
             file_name="TEMPLATE_CONTOH_KURASI.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            width='stretch' # Menyesuaikan gaya 2026
+            width='stretch'
         )
 
     st.write("---")
-    
+
     # --- INPUT TARGET ---
     target_spm = st.number_input("🎯 Masukkan Target Sasaran (Jiwa)", min_value=1, value=100, step=1)
-    
-    uploaded_file = st.file_uploader(f"Pilih File Excel BNBA Indikator SPM", type=["xlsx"])
+
+    uploaded_file = st.file_uploader("Pilih File Excel BNBA Indikator SPM", type=["xlsx"])
 
     if uploaded_file:
-        start_time = time.time() 
+        start_time = time.time()
 
         with st.spinner('⏳ Sedang memvalidasi dan memilah data...'):
             try:
-                # 1. BACA DATA (na_filter=False agar alamat/jenis kelamin tidak hilang)
                 df_original = pd.read_excel(uploaded_file, dtype=str, na_filter=False)
-                
-                # 2. FORMAT TANGGAL (Hanya mengubah tampilan yang berbentuk YYYY-MM-DD)
+
                 for col_name in df_original.columns:
                     if 'NIK' not in col_name.upper():
                         mask_tgl = df_original[col_name].str.contains(r'^\d{4}-\d{2}-\d{2}', na=False)
                         if mask_tgl.any():
                             try:
-                                df_original.loc[mask_tgl, col_name] = pd.to_datetime(df_original.loc[mask_tgl, col_name], errors='coerce').dt.strftime('%d/%m/%Y')
-                            except: pass
+                                df_original.loc[mask_tgl, col_name] = pd.to_datetime(
+                                    df_original.loc[mask_tgl, col_name], errors='coerce'
+                                ).dt.strftime('%d/%m/%Y')
+                            except:
+                                pass
             except Exception as e:
                 st.error(f"Gagal membaca file: {e}")
                 st.stop()
-            
+
             nik_col = [c for c in df_original.columns if 'NIK' in str(c).upper()]
-            
-            nik_col = [c for c in df_original.columns if 'NIK' in str(c).upper()]
-            
+
             if nik_col:
                 col = nik_col[0]
+
                 def mask_nik(val):
-                    """Fungsi untuk menyembunyikan digit tengah NIK di pratinjau"""
                     clean = str(val).strip()
                     if len(clean) >= 12:
-                        # Menampilkan 4 digit awal, bintang, dan 4 digit akhir
                         return clean[:4] + "********" + clean[-4:]
                     elif len(clean) > 0:
                         return clean[:2] + "********"
-                
-                # --- 2. SCRUBBING NIK (SANGAT KETAT) ---
+
                 def scrubbing_nik(val):
-                    if val is None: return ""
+                    if val is None:
+                        return ""
                     val = str(val).strip()
-                    
-                    # Jika ada E+, LANGSUNG kembalikan nilai asli. 
-                    # Jangan lanjut ke bawah (jangan di-re.sub)
                     if 'E+' in val.upper():
-                        return val 
-                    
-                    # Hanya NIK normal yang dibersihkan dari titik/spasi
+                        return val
                     return re.sub(r'\D', '', val)
 
-                # Hasil scrubbing untuk pengecekan (bayangan)
                 nik_shadow = df_original[col].apply(scrubbing_nik)
 
-                # --- 3. PROSES PEMILAHAN ---
-                # Syarat Dasar: Harus 16 digit angka murni
                 mask_16_digit = nik_shadow.str.len() == 16
                 mask_ganda = nik_shadow.duplicated(keep='first')
-                
-                # Syarat Wilayah: Harus diawali '3277'
                 mask_wilayah_3277 = nik_shadow.str.startswith('3277')
 
-                # A. DATA LOLOS (16 Digit, Bukan Ganda, Dan Wilayah 3277)
                 df_lolos = df_original[mask_16_digit & ~mask_ganda & mask_wilayah_3277].copy()
-
-                # B. DATA LUAR WILAYAH (16 Digit, Bukan Ganda, Tapi BUKAN 3277)
                 df_luar_wilayah = df_original[mask_16_digit & ~mask_ganda & ~mask_wilayah_3277].copy()
-
-                # C. DATA ANOMALI (Bukan 16 digit - Termasuk Scientific Format)
                 df_anomali = df_original[~mask_16_digit].copy()
-                
-                # D. DATA GANDA
                 df_ganda = df_original[mask_16_digit & mask_ganda].copy()
 
-               # --- 4. DETAIL VERIFIKASI ANOMALI ---
                 if not df_anomali.empty:
                     def tentukan_keterangan(val_asli):
                         val_str = str(val_asli).upper()
-                        
-                        # Deteksi Scientific Format
                         if 'E+' in val_str:
                             return "SCIENTIFIC FORMAT - Ubah kolom NIK menjadi 'TEXT' di Excel!"
-                        
-                        # Validasi NIK Normal
                         clean_val = scrubbing_nik(val_asli)
                         pjg = len(clean_val)
-                        
                         if pjg == 0:
                             return "NIK Kosong"
                         elif pjg < 16:
@@ -321,74 +658,43 @@ else:
                             return f"NIK Berlebih ({pjg} Digit)"
                         else:
                             return "Karakter Ilegal (Cek spasi/titik)"
-                    
+
                     df_anomali['KETERANGAN_SISTEM'] = df_anomali[col].apply(tentukan_keterangan)
 
                 if not df_ganda.empty:
                     df_ganda['KETERANGAN_SISTEM'] = "👯 Data Ganda (NIK Duplikat)"
 
-                # --- 5. RE-INDEXING (NOMOR URUT BERURUTAN) ---
                 def ksh_nomor(df_input):
                     if df_input is not None and not df_input.empty:
-                        # Hapus kolom 'No' lama jika ada agar tidak double
                         if 'No' in df_input.columns:
                             df_input = df_input.drop(columns=['No'])
-                        # Masukkan nomor baru di kolom paling depan
                         df_input.insert(0, 'No', range(1, len(df_input) + 1))
                     return df_input
 
-                # Terapkan penomoran ke SEMUA kategori termasuk Luar Wilayah
                 df_lolos = ksh_nomor(df_lolos)
-                df_luar_wilayah = ksh_nomor(df_luar_wilayah) # Tambahkan ini
+                df_luar_wilayah = ksh_nomor(df_luar_wilayah)
                 df_anomali = ksh_nomor(df_anomali)
                 df_ganda = ksh_nomor(df_ganda)
 
                 # 6. DASHBOARD METRIK
                 duration = round(time.time() - start_time, 2)
                 st.success(f"💡 Verifikasi Selesai dalam {duration} detik.")
-                
-                # Hitung Persentase Target
+
                 persen_capaian = round((len(df_lolos) / target_spm) * 100, 2)
-                
-                # Membuat 5 kolom untuk metrik
+
                 m1, m2, m3, m4, m5 = st.columns(5)
-
                 m1.metric("Data Masuk", f"{len(df_original)} Jiwa")
-
-                m2.metric(
-                    "Lolos (3277 Kota Cimahi)", 
-                    f"{len(df_lolos)} Jiwa", 
-                    f"{persen_capaian}% dari target"
-                )
-
-                m3.metric(
-                    "Luar Wilayah (Domisili)", 
-                    f"{len(df_luar_wilayah)} Jiwa", 
-                    delta="Bukan 3277", 
-                    delta_color="normal"
-                )
-
-                m4.metric(
-                    "Anomali", 
-                    f"{len(df_anomali)} Jiwa", 
-                    delta="Perlu Revisi", 
-                    delta_color="inverse"
-                )
-
-                m5.metric(
-                    "Ganda", 
-                    f"{len(df_ganda)} Jiwa", 
-                    delta="Disisihkan", 
-                    delta_color="inverse"
-                )
+                m2.metric("Lolos (3277 Kota Cimahi)", f"{len(df_lolos)} Jiwa", f"{persen_capaian}% dari target")
+                m3.metric("Luar Wilayah (Domisili)", f"{len(df_luar_wilayah)} Jiwa", delta="Bukan 3277", delta_color="normal")
+                m4.metric("Anomali", f"{len(df_anomali)} Jiwa", delta="Perlu Revisi", delta_color="inverse")
+                m5.metric("Ganda", f"{len(df_ganda)} Jiwa", delta="Disisihkan", delta_color="inverse")
 
                 # 7. TAB PRATINJAU
                 st.write("---")
                 t1, t2, t3, t4 = st.tabs(["✅ Lolos (3277 Kota Cimahi)", "📍 Luar Wilayah (Domisili)", "⚠️ Anomali", "🔁 Ganda"])
 
-                with t1: 
+                with t1:
                     if not df_lolos.empty:
-                        # Buat copy khusus tampilan agar data asli tidak rusak
                         df_display_lolos = df_lolos.copy()
                         df_display_lolos[col] = df_display_lolos[col].apply(mask_nik)
                         st.dataframe(df_display_lolos, width='stretch')
@@ -399,17 +705,15 @@ else:
                         df_display_luar = df_luar_wilayah.copy()
                         df_display_luar[col] = df_display_luar[col].apply(mask_nik)
                         st.dataframe(df_display_luar, width='stretch')
-                    else: st.info("Tidak ada data luar wilayah.")
+                    else:
+                        st.info("Tidak ada data luar wilayah.")
                 with t3:
                     if not df_anomali.empty:
                         df_display_anomali = df_anomali.copy()
-                        # Opsional: Anomali biasanya tidak dimasking agar user tahu digit mana yang salah,
-                        # tapi jika ingin tetap aman, gunakan mask_nik:
                         df_display_anomali[col] = df_display_anomali[col].apply(mask_nik)
                         st.dataframe(df_display_anomali, width='stretch')
                     else:
                         st.info("Tidak ada data anomali.")
-
                 with t4:
                     if not df_ganda.empty:
                         df_display_ganda = df_ganda.copy()
@@ -420,33 +724,213 @@ else:
 
                 # --- 8. TOMBOL UNDUH TERPADU (1 FILE SEMUA SHEET) ---
                 st.write("---")
-                st.subheader("📥 Unduh Hasil Kurasi")
-                
-                role_user = st.session_state.get("user_role", "USER")
-                st.info(f"🛡️ **Sistem Keamanan**: File diolah oleh **{role_user}** dan diproteksi password.")
+                st.subheader("Unduh Hasil Kurasi")
 
-                # Tombol tunggal untuk memproses semua data
-                if st.button("🔐 Proteksi Excel BNBA"):
+                role_user = st.session_state.get("user_role", "USER")
+                st.info(f"**Sistem Keamanan**: File diolah oleh **{role_user}** dan diproteksi password.")
+
+                if st.button("🔐Proteksi Excel BNBA"):
                     with st.spinner("Sedang mengunci file..."):
-                        # Nama file final
                         nama_file_final = f"LAPORAN_KURASI_{role_user}_{uploaded_file.name}"
-                        
-                        # Memanggil fungsi baru dengan mengirim 4 dataframe sekaligus
                         data_siap = to_excel_password(
-                            df_lolos, 
-                            df_luar_wilayah, 
-                            df_anomali, 
-                            df_ganda, 
+                            df_lolos,
+                            df_luar_wilayah,
+                            df_anomali,
+                            df_ganda,
                             nama_file_final
                         )
-                        
+
                         if data_siap:
                             st.success("✅ Berhasil! File gabungan sudah terproteksi.")
                             st.download_button(
-                                label="📥 Klik di Sini untuk Download Laporan (.xlsx)",
+                                label="Download Laporan BNBA (.xlsx)",
                                 data=data_siap,
                                 file_name=nama_file_final,
                                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            )
+
+                # --- 9. EXPORT DOKUMEN WORD A4 (TERVALIDASI [LOLOS + LUAR WILAYAH] + KOP + TTD PJ & KABID) ---
+                st.write("---")
+                st.subheader("LEMBAR VERIFIKASI DATA SPM")
+
+                total_tervalidasi_ui = len(df_lolos) + len(df_luar_wilayah)
+                if total_tervalidasi_ui == 0:
+                    st.warning("Belum ada data tervalidasi (Lolos atau Luar Wilayah) untuk dicetak ke dokumen Word.")
+                else:
+                    if not _resolve_asset_path("image/kop_surat_dinkes.png", keyword_fallback="kop"):
+                        st.caption(
+                            "⚠️ File kop surat belum terdeteksi di `image/kop_surat_dinkes.png`. "
+                            "Simpan gambar kop surat ke `image/kop_surat_dinkes.png` agar muncul di header Word."
+                        )
+
+                    kolom_gabungan = list(df_lolos.columns) + [
+                        c for c in df_luar_wilayah.columns if c not in df_lolos.columns
+                    ]
+                    kolom_puskesmas = next(
+                        (c for c in kolom_gabungan if "PUSKESMAS" in str(c).upper()),
+                        None,
+                    )
+                    kolom_kelurahan = next(
+                        (c for c in kolom_gabungan if "KELURAHAN" in str(c).upper()),
+                        None,
+                    )
+
+                    col_spm1, col_spm2 = st.columns(2)
+                    with col_spm1:
+                        pilihan_spm = st.selectbox(
+                            "Pilih Jenis Indikator SPM (Judul Dokumen)",
+                            options=list(DAFTAR_JUDUL_SPM.keys()),
+                            key="pilih_jenis_spm_word",
+                        )
+                        periode_laporan = st.selectbox(
+                            "Periode Laporan",
+                            options=PILIHAN_TRIWULAN_2026,
+                            key="periode_spm_word",
+                        )
+                        pilihan_wilayah = st.selectbox(
+                            "Kelompokkan Tabel Berdasarkan Kolom Wilayah",
+                            options=["Kota Cimahi", "Puskesmas", "Kelurahan"],
+                            key="kolom_wilayah_word",
+                        )
+
+                    with col_spm2:
+                        tempat_tgl_ttd = st.text_input(
+                            "Tempat & Tanggal Pengesahan",
+                            value="Kota Cimahi, 27 November 2026",
+                            key="tempat_tgl_ttd_word",
+                        )
+
+                    col_pj, col_kb = st.columns(2)
+                    with col_pj:
+                        st.markdown("**Penanggung Jawab Program**")
+                        jabatan_pj = st.text_area(
+                            "Jabatan Penanggung Jawab",
+                            value="PENANGGUNG JAWAB PROGRAM\nDINAS KESEHATAN KOTA CIMAHI",
+                            height=68,
+                            key="jabatan_pj_word",
+                        )
+                        p_nama_pj, p_nip_pj = st.columns(2)
+                        with p_nama_pj:
+                            nama_pj = st.text_input(
+                                "Nama Penanggung Jawab",
+                                value="",
+                                key="nama_pj_word",
+                            )
+                            pangkat_pj = st.text_input(
+                                "Pangkat / Golongan PJ",
+                                value="",
+                                key="pangkat_pj_word",
+                            )
+                        with p_nip_pj:
+                            nip_pj = st.text_input(
+                                "NIP Penanggung Jawab",
+                                value="",
+                                key="nip_pj_word",
+                            )
+                            # pakai_gambar_ttd_pj = st.checkbox(
+                            #     # "Sertakan Gambar TTD/QR PJ",
+                            #     # value=False,
+                            #     # key="pakai_gambar_ttd_pj_word",
+                            # )
+                        # uploaded_ttd_pj = None
+                        # if pakai_gambar_ttd_pj:
+                        #     uploaded_ttd_pj = st.file_uploader(
+                        #         "Upload Gambar TTD / QR PJ (.png / .jpg / .jpeg)",
+                        #         type=["png", "jpg", "jpeg"],
+                        #         key="upload_ttd_pj_word",
+                        #     )
+
+                    with col_kb:
+                        st.markdown("**Kepala Bidang**")
+                        jabatan_kabid = st.text_area(
+                            "Jabatan Kepala Bidang",
+                            value="KEPALA BIDANG (ISI)\nDINAS KESEHATAN KOTA CIMAHI",
+                            height=68,
+                            key="jabatan_kabid_word",
+                        )
+                        c_nama, c_nip = st.columns(2)
+                        with c_nama:
+                            nama_kabid = st.text_input(
+                                "Nama Kepala Bidang",
+                                value="",
+                                key="nama_kabid_word",
+                            )
+                            pangkat_kabid = st.text_input(
+                                "Pangkat / Golongan Kabid",
+                                value="",
+                                key="pangkat_kabid_word",
+                            )
+                        with c_nip:
+                            nip_kabid = st.text_input(
+                                "NIP Kepala Bidang",
+                                value="",
+                                key="nip_kabid_word",
+                            )
+                            # pakai_gambar_ttd_kabid = st.checkbox(
+                            #     # "Sertakan Gambar TTD/QR Kabid",
+                            #     # value=False,
+                            #     # key="pakai_gambar_ttd_kabid_word",
+                            # )
+                        # uploaded_ttd_kabid = None
+                        # if pakai_gambar_ttd_kabid:
+                        #     uploaded_ttd_kabid = st.file_uploader(
+                        #         "Upload Gambar TTD / QR Kabid (.png / .jpg / .jpeg)",
+                        #         type=["png", "jpg", "jpeg"],
+                        #         key="upload_ttd_kabid_word",
+                        #     )
+
+                    if pilihan_spm == "PILIH JUDUL SPM":
+                        st.info("Silakan pilih **Jenis Indikator SPM** terlebih dahulu.")
+                    elif periode_laporan == "PILIH TRIWULAN":
+                        st.info("Silakan pilih **Periode Laporan** terlebih dahulu.")
+                    else:
+                        if pilihan_wilayah == "Puskesmas" and not kolom_puskesmas:
+                            st.caption("Kolom 'Puskesmas' tidak ditemukan di file Excel; tabel akan menampilkan rekap Kota Cimahi.")
+                        elif pilihan_wilayah == "Kelurahan" and not kolom_kelurahan:
+                            st.caption("Kolom 'Kelurahan' tidak ditemukan di file Excel; tabel akan menampilkan rekap Kota Cimahi.")
+
+                        if st.button("⚙️ Buat Dokumen Word (.docx)", key="btn_generate_word_spm"):
+                            if pilihan_wilayah == "Puskesmas":
+                                kolom_w = kolom_puskesmas
+                            elif pilihan_wilayah == "Kelurahan":
+                                kolom_w = kolom_kelurahan
+                            else:
+                                kolom_w = None
+
+                            st.session_state["docx_spm_bytes"] = buat_dokumen_spm_a4(
+                                df_lolos=df_lolos,
+                                df_luar_wilayah=df_luar_wilayah,
+                                jenis_spm=pilihan_spm,
+                                periode_teks=periode_laporan,
+                                target_sasaran=target_spm,
+                                tempat_tanggal_ttd=tempat_tgl_ttd,
+                                jabatan_pj=jabatan_pj,
+                                nama_pj=nama_pj,
+                                pangkat_pj=pangkat_pj,
+                                nip_pj=nip_pj,
+                                # uploaded_ttd_pj=uploaded_ttd_pj,
+                                # pakai_gambar_ttd_pj=pakai_gambar_ttd_pj,
+                                jabatan_kabid=jabatan_kabid,
+                                nama_kabid=nama_kabid,
+                                pangkat_kabid=pangkat_kabid,
+                                nip_kabid=nip_kabid,
+                                # uploaded_ttd_kabid=uploaded_ttd_kabid,
+                                # pakai_gambar_ttd_kabid=pakai_gambar_ttd_kabid,
+                                kop_surat_path="image/kop_surat_dinkes.png",
+                                ttd_gambar_path="image/ttd_kabid.png",
+                                kolom_wilayah=kolom_w,
+                            )
+                            st.session_state["docx_spm_filename"] = (
+                                f"LAPORAN_SPM_{pilihan_spm.split('(')[0].strip().replace(' ', '_').upper()}.docx"
+                            )
+
+                        if st.session_state.get("docx_spm_bytes"):
+                            st.download_button(
+                                label="DOWNLOAD LEMBAR VERIFIKASI DATA SPM (.docx)",
+                                data=st.session_state["docx_spm_bytes"],
+                                file_name=st.session_state.get("docx_spm_filename", "LAPORAN_SPM.docx"),
+                                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                key="btn_download_word_spm",
                             )
             else:
                 st.error("❌ Kolom 'NIK' tidak ditemukan!")
