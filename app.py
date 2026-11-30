@@ -6,7 +6,7 @@ import re
 import warnings
 import msoffcrypto
 import os
-from datetime import datetime
+from datetime import datetime, date
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -92,7 +92,10 @@ PILIHAN_TRIWULAN_2026 = [
     "TRIWULAN III TAHUN 2026 DI KOTA CIMAHI",
     "TRIWULAN IV TAHUN 2026 DI KOTA CIMAHI",
 ]
-
+BULAN_ID = [
+    "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+]
 
 def _resolve_asset_path(file_path: str | None, keyword_fallback: str | None = None) -> str | None:
     """Mencari file aset secara aman (path absolut, relatif terhadap file app.py, atau fallback di folder image)."""
@@ -794,11 +797,17 @@ else:
                         )
 
                     with col_spm2:
-                        tempat_tgl_ttd = st.text_input(
-                            "Tempat & Tanggal Pengesahan",
-                            value="Kota Cimahi, 27 November 2026",
-                            key="tempat_tgl_ttd_word",
+                        tempat_ttd = st.text_input(
+                            "Tempat Pengesahan",
+                            value="Kota Cimahi",
+                            key="tempat_ttd_word",
                         )
+                        tgl_ttd = st.date_input(
+                            "Tanggal Pengesahan",
+                            value=date.today(),
+                            key="tgl_ttd_word",
+                        )
+                        tempat_tgl_ttd = f"{tempat_ttd.strip()}, {tgl_ttd.day} {BULAN_ID[tgl_ttd.month]} {tgl_ttd.year}"
 
                     col_pj, col_kb = st.columns(2)
                     with col_pj:
