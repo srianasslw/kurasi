@@ -148,7 +148,7 @@ def buat_dokumen_spm_a4(
     periode_teks: str,
     target_sasaran: int,
     df_luar_wilayah=None,
-    tempat_tanggal_ttd: str = "Kota Cimahi, 27 November 2026",
+    tempat_tanggal_ttd: str = "Pilih tempat dan tanggal",
     jabatan_pj: str = "PENANGGUNG JAWAB PROGRAM\nDINAS KESEHATAN KOTA CIMAHI",
     nama_pj: str = "",
     pangkat_pj: str = "",
@@ -201,7 +201,7 @@ def buat_dokumen_spm_a4(
 
     normal_style = doc.styles["Normal"]
     normal_style.font.name = "Arial"
-    normal_style.font.size = Pt(9.5)
+    normal_style.font.size = Pt(12)
 
     # 2. Kop Surat Resmi Berbasis Gambar di Header
     resolved_kop = _resolve_asset_path(kop_surat_path, keyword_fallback="kop")
@@ -224,11 +224,11 @@ def buat_dokumen_spm_a4(
 
     r_judul = p_judul.add_run(f"{info_spm['judul']}\n")
     r_judul.bold = True
-    r_judul.font.size = Pt(10.5)
+    r_judul.font.size = Pt(14)
 
     r_periode = p_judul.add_run(periode_teks.strip().upper())
     r_periode.bold = True
-    r_periode.font.size = Pt(10)
+    r_periode.font.size = Pt(12)
 
     # 4. Susun Tabel Rekap Data Tervalidasi (Lolos + Luar Wilayah)
     total_tervalidasi = len(df_tervalidasi)
@@ -253,7 +253,7 @@ def buat_dokumen_spm_a4(
         p.paragraph_format.space_after = Pt(2)
         r = p.add_run(h_text)
         r.bold = True
-        r.font.size = Pt(8.5)
+        r.font.size = Pt(11)
 
     if kolom_wilayah and kolom_wilayah in df_tervalidasi.columns and not df_tervalidasi.empty:
         df_wil = df_tervalidasi[[kolom_wilayah]].copy()
@@ -292,7 +292,7 @@ def buat_dokumen_spm_a4(
                     else WD_ALIGN_PARAGRAPH.LEFT
                 )
                 r = p.add_run(val)
-                r.font.size = Pt(8.5)
+                r.font.size = Pt(11)
 
     s_cells = table.add_row().cells
     s_vals = [
@@ -312,7 +312,7 @@ def buat_dokumen_spm_a4(
         )
         r = p.add_run(val)
         r.bold = True
-        r.font.size = Pt(8.5)
+        r.font.size = Pt(11)
 
     p_meta = doc.add_paragraph()
     p_meta.paragraph_format.space_before = Pt(4)
@@ -321,7 +321,7 @@ def buat_dokumen_spm_a4(
         f"Sumber: Data BNBA Tervalidasi (Lolos + Luar Wilayah) Sistem KURASI | Dicetak pada: {datetime.now().strftime('%d/%m/%Y %H:%M')} WIB"
     )
     r_meta.italic = True
-    r_meta.font.size = Pt(8)
+    r_meta.font.size = Pt(10)
 
     # 5. Blok Tanda Tangan: Penanggung Jawab Program (Kiri) & Kepala Bidang (Kanan)
     ttd_table = doc.add_table(rows=1, cols=2)
@@ -342,14 +342,14 @@ def buat_dokumen_spm_a4(
         p_top.paragraph_format.space_after = Pt(2)
 
         if baris_pembuka:
-            p_top.add_run(f"{baris_pembuka}\n").font.size = Pt(9.5)
+            p_top.add_run(f"{baris_pembuka}\n").font.size = Pt(12)
         else:
-            p_top.add_run("\n").font.size = Pt(9.5)
+            p_top.add_run("\n").font.size = Pt(12)
 
         for baris_jab in jabatan_teks.splitlines():
             r_jab = p_top.add_run(f"{baris_jab}\n")
             r_jab.bold = True
-            r_jab.font.size = Pt(9.5)
+            r_jab.font.size = Pt(12)
 
         if sumber_img:
             p_img = cell.add_paragraph()
@@ -371,12 +371,12 @@ def buat_dokumen_spm_a4(
         r_nama = p_bawah.add_run(f"{tampil_nama}\n")
         r_nama.bold = True
         r_nama.underline = True
-        r_nama.font.size = Pt(9.5)
+        r_nama.font.size = Pt(12)
 
         if pangkat_teks and pangkat_teks.strip():
-            p_bawah.add_run(f"{pangkat_teks.strip()}\n").font.size = Pt(9)
+            p_bawah.add_run(f"{pangkat_teks.strip()}\n").font.size = Pt(12)
         tampil_nip = nip_teks.strip() if nip_teks and nip_teks.strip() else "__________________________"
-        p_bawah.add_run(f"NIP. {tampil_nip}").font.size = Pt(9)
+        p_bawah.add_run(f"NIP. {tampil_nip}").font.size = Pt(12)
 
     sumber_ttd_pj = _siapkan_gambar_ttd_stream(uploaded_ttd_pj, None) if pakai_gambar_ttd_pj else None
     sumber_ttd_kabid = _siapkan_gambar_ttd_stream(uploaded_ttd_kabid, ttd_gambar_path) if pakai_gambar_ttd_kabid else None
