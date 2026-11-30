@@ -84,6 +84,111 @@ DAFTAR_JUDUL_SPM = {
         "kolom_sasaran": "Jumlah Sasaran Orang Berisiko Terinfeksi HIV",
     },
 }
+DATA_PEJABAT_KANAN = {
+    "Pilih Bidang / Puskesmas...": {
+        "jabatan": "KEPALA BIDANG / KEPALA UPTD PUSKESMAS (ISI)\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "Bidang Kesehatan Masyarakat": {
+        "jabatan": "KEPALA BIDANG KESEHATAN MASYARAKAT\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "Bidang Pencegahan & Pengendalian Penyakit": {
+        "jabatan": "KEPALA BIDANG P2P\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "Bidang Pelayanan & Sumber Daya Kesehatan": {
+        "jabatan": "KEPALA BIDANG YANSDK\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Cimahi Selatan": {
+        "jabatan": "KEPALA UPTD PUSKESMAS CIMAHI SELATAN\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Melong Asih": {
+        "jabatan": "KEPALA UPTD PUSKESMAS MELONG ASIH\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Cibeureum": {
+        "jabatan": "KEPALA UPTD PUSKESMAS CIBEUREUM\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Cibeber": {
+        "jabatan": "KEPALA UPTD PUSKESMAS CIBEBER\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Leuwigajah": {
+        "jabatan": "KEPALA UPTD PUSKESMAS LEUWIGAJAH\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Melong Tengah": {
+        "jabatan": "KEPALA UPTD PUSKESMAS MELONG TENGAH\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Cimahi Tengah": {
+        "jabatan": "KEPALA UPTD PUSKESMAS CIMAHI TENGAH\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Cigugur Tengah": {
+        "jabatan": "KEPALA UPTD PUSKESMAS CIGUGUR TENGAH\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Padasuka": {
+        "jabatan": "KEPALA UPTD PUSKESMAS PADASUKA\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Cimahi Utara": {
+        "jabatan": "KEPALA UPTD PUSKESMAS CIMAHI UTARA\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Cipageran": {
+        "jabatan": "KEPALA UPTD PUSKESMAS CIPAGERAN\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Citeureup": {
+        "jabatan": "KEPALA UPTD PUSKESMAS CITEUREUP\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+    "UPTD Puskesmas Pasirkaliki": {
+        "jabatan": "KEPALA UPTD PUSKESMAS PASIRKALIKI\nDINAS KESEHATAN KOTA CIMAHI",
+        "nama": "",
+        "pangkat": "",
+        "nip": "",
+    },
+}
+
 
 PILIHAN_TRIWULAN_2026 = [
     "PILIH TRIWULAN",
@@ -253,7 +358,7 @@ def buat_dokumen_spm_a4(
         p.paragraph_format.space_after = Pt(2)
         r = p.add_run(h_text)
         r.bold = True
-        r.font.size = Pt(11)
+        r.font.size = Pt(10)
 
     if kolom_wilayah and kolom_wilayah in df_tervalidasi.columns and not df_tervalidasi.empty:
         df_wil = df_tervalidasi[[kolom_wilayah]].copy()
@@ -282,7 +387,7 @@ def buat_dokumen_spm_a4(
                 f"{int(row['jumlah_tervalidasi']):,}".replace(",", "."),
                 "-",
                 "-",
-                "Tervalidasi",
+                "Terverifikasi",
             ]
             for c_i, val in enumerate(vals):
                 p = cells[c_i].paragraphs[0]
@@ -580,7 +685,7 @@ else:
         processed_data = output_template.getvalue()
 
         st.download_button(
-            label="📥 Unduh Template Contoh Excel",
+            label="Unduh Template Contoh Excel",
             data=processed_data,
             file_name="TEMPLATE_CONTOH_KURASI.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -752,7 +857,8 @@ else:
                                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                             )
 
-                # --- 9. EXPORT DOKUMEN WORD A4 (TERVALIDASI [LOLOS + LUAR WILAYAH] + KOP + TTD PJ & KABID) ---
+    
+                # --- 9. EXPORT DOKUMEN WORD A4 (TERVALIDASI [LOLOS + LUAR WILAYAH] + KOP + BLOK TTD KOSONG) ---
                 st.write("---")
                 st.subheader("LEMBAR VERIFIKASI DATA SPM")
 
@@ -778,6 +884,15 @@ else:
                         None,
                     )
 
+                    opsi_wilayah = [
+                        c for c in [kolom_puskesmas, kolom_kelurahan] if c is not None
+                    ]
+                    if not opsi_wilayah:
+                        opsi_wilayah = [
+                            c for c in kolom_gabungan
+                            if str(c).upper() not in ("NO", "NIK", "KETERANGAN_SISTEM")
+                        ]
+
                     col_spm1, col_spm2 = st.columns(2)
                     with col_spm1:
                         pilihan_spm = st.selectbox(
@@ -791,9 +906,9 @@ else:
                             key="periode_spm_word",
                         )
                         pilihan_wilayah = st.selectbox(
-                            "Kelompokkan Tabel Berdasarkan Kolom Wilayah",
-                            options=["Kota Cimahi", "Puskesmas", "Kelurahan"],
-                            key="kolom_wilayah_word",
+                            "Kelompokkan Rekap Berdasarkan Kolom Wilayah",
+                            options=opsi_wilayah if opsi_wilayah else ["Tidak Ada Kolom Wilayah"],
+                            key="pilih_wilayah_word",
                         )
 
                     with col_spm2:
@@ -807,139 +922,137 @@ else:
                             value=date.today(),
                             key="tgl_ttd_word",
                         )
-                        tempat_tgl_ttd = f"{tempat_ttd.strip()}, {tgl_ttd.day} {BULAN_ID[tgl_ttd.month]} {tgl_ttd.year}"
+                        tempat_tgl_ttd = (
+                            f"{tempat_ttd.strip()}, {tgl_ttd.day} {BULAN_ID[tgl_ttd.month]} {tgl_ttd.year}"
+                        )
 
-                    col_pj, col_kb = st.columns(2)
-                    with col_pj:
-                        st.markdown("**Penanggung Jawab Program**")
-                        jabatan_pj = st.text_area(
+                    st.markdown("#### Data Penandatangan Dokumen")
+                    col_ttd_kiri, col_ttd_kanan = st.columns(2)
+
+                    # KOLOM KIRI: PENANGGUNG JAWAB PROGRAM
+                    with col_ttd_kiri:
+                        col_pihak1_lbl, col_pihak1_sp = st.columns([1.1, 1])
+                        with col_pihak1_lbl:
+                            st.markdown(
+                                "<div style='min-height: 38px; display: flex; align-items: center;'>"
+                                "<strong>Pihak Pertama (Kiri)</strong></div>",
+                                unsafe_allow_html=True,
+                            )
+                        with col_pihak1_sp:
+                            st.selectbox(
+                                "Spacer Kiri",
+                                options=["Penanggung Jawab Program"],
+                                label_visibility="collapsed",
+                                disabled=True,
+                                key="spacer_pihak1_word",
+                            )
+
+                        jabatan_pj_input = st.text_area(
                             "Jabatan Penanggung Jawab",
                             value="PENANGGUNG JAWAB PROGRAM\nDINAS KESEHATAN KOTA CIMAHI",
-                            height=68,
+                            height=75,
                             key="jabatan_pj_word",
                         )
-                        p_nama_pj, p_nip_pj = st.columns(2)
-                        with p_nama_pj:
-                            nama_pj = st.text_input(
-                                "Nama Penanggung Jawab",
-                                value="",
-                                key="nama_pj_word",
-                            )
-                            pangkat_pj = st.text_input(
-                                "Pangkat / Golongan PJ",
-                                value="",
-                                key="pangkat_pj_word",
-                            )
-                        with p_nip_pj:
-                            nip_pj = st.text_input(
-                                "NIP Penanggung Jawab",
-                                value="",
-                                key="nip_pj_word",
-                            )
-                            # pakai_gambar_ttd_pj = st.checkbox(
-                            #     # "Sertakan Gambar TTD/QR PJ",
-                            #     # value=False,
-                            #     # key="pakai_gambar_ttd_pj_word",
-                            # )
-                        # uploaded_ttd_pj = None
-                        # if pakai_gambar_ttd_pj:
-                        #     uploaded_ttd_pj = st.file_uploader(
-                        #         "Upload Gambar TTD / QR PJ (.png / .jpg / .jpeg)",
-                        #         type=["png", "jpg", "jpeg"],
-                        #         key="upload_ttd_pj_word",
-                        #     )
-
-                    with col_kb:
-                        st.markdown("**Kepala Bidang**")
-                        jabatan_kabid = st.text_area(
-                            "Jabatan Kepala Bidang",
-                            value="KEPALA BIDANG (ISI)\nDINAS KESEHATAN KOTA CIMAHI",
-                            height=68,
-                            key="jabatan_kabid_word",
+                        nama_pj_input = st.text_input(
+                            "Nama Penanggung Jawab",
+                            value="",
+                            key="nama_pj_word",
                         )
-                        c_nama, c_nip = st.columns(2)
-                        with c_nama:
-                            nama_kabid = st.text_input(
-                                "Nama Kepala Bidang",
-                                value="",
-                                key="nama_kabid_word",
-                            )
-                            pangkat_kabid = st.text_input(
-                                "Pangkat / Golongan Kabid",
-                                value="",
-                                key="pangkat_kabid_word",
-                            )
-                        with c_nip:
-                            nip_kabid = st.text_input(
-                                "NIP Kepala Bidang",
-                                value="",
-                                key="nip_kabid_word",
-                            )
-                            # pakai_gambar_ttd_kabid = st.checkbox(
-                            #     # "Sertakan Gambar TTD/QR Kabid",
-                            #     # value=False,
-                            #     # key="pakai_gambar_ttd_kabid_word",
-                            # )
-                        # uploaded_ttd_kabid = None
-                        # if pakai_gambar_ttd_kabid:
-                        #     uploaded_ttd_kabid = st.file_uploader(
-                        #         "Upload Gambar TTD / QR Kabid (.png / .jpg / .jpeg)",
-                        #         type=["png", "jpg", "jpeg"],
-                        #         key="upload_ttd_kabid_word",
-                        #     )
+                        pangkat_pj_input = st.text_input(
+                            "Pangkat / Golongan PJ",
+                            value="",
+                            key="pangkat_pj_word",
+                        )
+                        nip_pj_input = st.text_input(
+                            "NIP Penanggung Jawab",
+                            value="",
+                            key="nip_pj_word",
+                        )
 
-                    if pilihan_spm == "PILIH JUDUL SPM":
-                        st.info("Silakan pilih **Jenis Indikator SPM** terlebih dahulu.")
-                    elif periode_laporan == "PILIH TRIWULAN":
-                        st.info("Silakan pilih **Periode Laporan** terlebih dahulu.")
-                    else:
-                        if pilihan_wilayah == "Puskesmas" and not kolom_puskesmas:
-                            st.caption("Kolom 'Puskesmas' tidak ditemukan di file Excel; tabel akan menampilkan rekap Kota Cimahi.")
-                        elif pilihan_wilayah == "Kelurahan" and not kolom_kelurahan:
-                            st.caption("Kolom 'Kelurahan' tidak ditemukan di file Excel; tabel akan menampilkan rekap Kota Cimahi.")
+                    # KOLOM KANAN: PILIH NAMA BIDANG / PUSKESMAS LANGSUNG OTOMATIS
+                    with col_ttd_kanan:
+                        st.markdown(
+                            "<div style='min-height: 38px; display: flex; align-items: center;'>"
+                            "<strong>Pihak Kedua (Kanan)</strong></div>",
+                            unsafe_allow_html=True,
+                        )
 
-                        if st.button("⚙️ Buat Dokumen Word (.docx)", key="btn_generate_word_spm"):
-                            if pilihan_wilayah == "Puskesmas":
-                                kolom_w = kolom_puskesmas
-                            elif pilihan_wilayah == "Kelurahan":
-                                kolom_w = kolom_kelurahan
-                            else:
-                                kolom_w = None
+                        pilihan_unit_kanan = st.selectbox(
+                            "Pilih Bidang / Puskesmas",
+                            options=list(DATA_PEJABAT_KANAN.keys()),
+                            key="pilih_unit_kanan_word",
+                        )
 
-                            st.session_state["docx_spm_bytes"] = buat_dokumen_spm_a4(
-                                df_lolos=df_lolos,
-                                df_luar_wilayah=df_luar_wilayah,
-                                jenis_spm=pilihan_spm,
-                                periode_teks=periode_laporan,
-                                target_sasaran=target_spm,
-                                tempat_tanggal_ttd=tempat_tgl_ttd,
-                                jabatan_pj=jabatan_pj,
-                                nama_pj=nama_pj,
-                                pangkat_pj=pangkat_pj,
-                                nip_pj=nip_pj,
-                                # uploaded_ttd_pj=uploaded_ttd_pj,
-                                # pakai_gambar_ttd_pj=pakai_gambar_ttd_pj,
-                                jabatan_kabid=jabatan_kabid,
-                                nama_kabid=nama_kabid,
-                                pangkat_kabid=pangkat_kabid,
-                                nip_kabid=nip_kabid,
-                                # uploaded_ttd_kabid=uploaded_ttd_kabid,
-                                # pakai_gambar_ttd_kabid=pakai_gambar_ttd_kabid,
-                                kop_surat_path="image/kop_surat_dinkes.png",
-                                ttd_gambar_path="image/ttd_kabid.png",
-                                kolom_wilayah=kolom_w,
-                            )
-                            st.session_state["docx_spm_filename"] = (
-                                f"LAPORAN_SPM_{pilihan_spm.split('(')[0].strip().replace(' ', '_').upper()}.docx"
-                            )
+                        profil_kanan = DATA_PEJABAT_KANAN[pilihan_unit_kanan]
+                        if st.session_state.get("_last_unit_kanan_word") != pilihan_unit_kanan:
+                            st.session_state["_last_unit_kanan_word"] = pilihan_unit_kanan
+                            st.session_state["jabatan_kanan_word"] = profil_kanan["jabatan"]
+                            st.session_state["nama_kanan_word"] = profil_kanan["nama"]
+                            st.session_state["pangkat_kanan_word"] = profil_kanan["pangkat"]
+                            st.session_state["nip_kanan_word"] = profil_kanan["nip"]
 
-                        if st.session_state.get("docx_spm_bytes"):
-                            st.download_button(
-                                label="DOWNLOAD LEMBAR VERIFIKASI DATA SPM (.docx)",
-                                data=st.session_state["docx_spm_bytes"],
-                                file_name=st.session_state.get("docx_spm_filename", "LAPORAN_SPM.docx"),
-                                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                key="btn_download_word_spm",
-                            )
+                        jabatan_kanan_input = st.text_area(
+                            "Jabatan",
+                            height=75,
+                            key="jabatan_kanan_word",
+                        )
+                        nama_kanan_input = st.text_input(
+                            "Nama",
+                            key="nama_kanan_word",
+                        )
+                        pangkat_kanan_input = st.text_input(
+                            "Pangkat / Golongan",
+                            key="pangkat_kanan_word",
+                        )
+                        nip_kanan_input = st.text_input(
+                            "NIP",
+                            key="nip_kanan_word",
+                        )
+                    kolom_wilayah_aktif = (
+                        pilihan_wilayah if pilihan_wilayah in kolom_gabungan else None
+                    )
+
+                    if st.button("📄 Buat Lembar Verifikasi Word (.docx)", key="btn_buat_word_spm"):
+                        if pilihan_spm == "PILIH JUDUL SPM":
+                            st.warning("⚠️ Silakan pilih Jenis Indikator SPM terlebih dahulu.")
+                        elif periode_laporan == "PILIH TRIWULAN":
+                            st.warning("⚠️ Silakan pilih Periode Laporan terlebih dahulu.")
+                        else:
+                            with st.spinner("Sedang menyusun dokumen Word A4..."):
+                                docx_bytes = buat_dokumen_spm_a4(
+                                    df_lolos=df_lolos,
+                                    jenis_spm=pilihan_spm,
+                                    periode_teks=periode_laporan,
+                                    target_sasaran=target_spm,
+                                    df_luar_wilayah=df_luar_wilayah,
+                                    tempat_tanggal_ttd=tempat_tgl_ttd,
+                                    jabatan_pj=jabatan_pj_input,
+                                    nama_pj=nama_pj_input,
+                                    pangkat_pj=pangkat_pj_input,
+                                    nip_pj=nip_pj_input,
+                                    uploaded_ttd_pj=None,
+                                    pakai_gambar_ttd_pj=False,
+                                    jabatan_kabid=jabatan_kanan_input,
+                                    nama_kabid=nama_kanan_input,
+                                    pangkat_kabid=pangkat_kanan_input,
+                                    nip_kabid=nip_kanan_input,
+                                    uploaded_ttd_kabid=None,
+                                    pakai_gambar_ttd_kabid=False,
+                                    kop_surat_path="image/kop_surat_dinkes.png",
+                                    ttd_gambar_path=ttd_fallback_kanan,
+                                    kolom_wilayah=kolom_wilayah_aktif,
+                                )
+
+                                nama_spm_aman = re.sub(r"[^A-Za-z0-9]+", "_", pilihan_spm).strip("_")
+                                nama_file_word = f"LEMBAR_VERIFIKASI_SPM_{nama_spm_aman}.docx"
+
+                                st.success("Dokumen  Lembar Verifikasi SPM berhasil dibuat!")
+                                st.download_button(
+                                    label="Download Lembar Verifikasi SPM (.docx)",
+                                    data=docx_bytes,
+                                    file_name=nama_file_word,
+                                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                    key="btn_download_word_spm",
+                                )
             else:
-                st.error("❌ Kolom 'NIK' tidak ditemukan!")
+                st.error("❌ Kolom 'NIK' tidak ditemukan! Pastikan nama kolom NIK sudah sesuai.")
