@@ -935,17 +935,17 @@ else:
                         with col_pihak1_lbl:
                             st.markdown(
                                 "<div style='min-height: 38px; display: flex; align-items: center;'>"
-                                "<strong>Pihak Pertama (Kiri)</strong></div>",
+                                "<strong>Pihak Pertama</strong></div>",
                                 unsafe_allow_html=True,
                             )
-                        with col_pihak1_sp:
-                            st.selectbox(
-                                "Spacer Kiri",
-                                options=["Penanggung Jawab Program"],
-                                label_visibility="collapsed",
-                                disabled=True,
-                                key="spacer_pihak1_word",
-                            )
+                        # with col_pihak1_sp:
+                        #     st.selectbox(
+                        #         "Spacer Kiri",
+                        #         options=["Penanggung Jawab Program"],
+                        #         label_visibility="collapsed",
+                        #         disabled=True,
+                        #         key="spacer_pihak1_word",
+                        #     )
 
                         jabatan_pj_input = st.text_area(
                             "Jabatan Penanggung Jawab",
@@ -973,7 +973,7 @@ else:
                     with col_ttd_kanan:
                         st.markdown(
                             "<div style='min-height: 38px; display: flex; align-items: center;'>"
-                            "<strong>Pihak Kedua (Kanan)</strong></div>",
+                            "<strong>Pihak Kedua</strong></div>",
                             unsafe_allow_html=True,
                         )
 
