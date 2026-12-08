@@ -1039,7 +1039,7 @@ else:
                                     uploaded_ttd_kabid=None,
                                     pakai_gambar_ttd_kabid=False,
                                     kop_surat_path="image/kop_surat_dinkes.png",
-                                    ttd_gambar_path=ttd_fallback_kanan,
+                                    # ttd_gambar_path=ttd_fallback_kanan,
                                     kolom_wilayah=kolom_wilayah_aktif,
                                 )
 
